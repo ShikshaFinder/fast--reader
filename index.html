@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Speed Reader</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #000;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 600px;
+      padding: 20px;
+    }
+
+    .input-section {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .input-section.hidden {
+      display: none;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 2rem;
+    }
+
+    label {
+      font-size: 0.9rem;
+      color: #aaa;
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    textarea {
+      width: 100%;
+      padding: 15px;
+      border: 2px solid #333;
+      border-radius: 10px;
+      background: #111;
+      color: #fff;
+      font-size: 1rem;
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #ff4444;
+    }
+
+    .wpm-container {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    input[type="number"] {
+      width: 100px;
+      padding: 10px 15px;
+      border: 2px solid #333;
+      border-radius: 10px;
+      background: #111;
+      color: #fff;
+      font-size: 1.2rem;
+      text-align: center;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: #ff4444;
+    }
+
+    .wpm-label {
+      font-size: 1rem;
+      color: #fff;
+    }
+
+    button {
+      padding: 15px 30px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ff4444, #cc0000);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(255, 68, 68, 0.4);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* Display Section */
+    .display-section {
+      display: none;
+      width: 100%;
+      height: 100vh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      background: #000;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+
+    .display-section.active {
+      display: flex;
+    }
+
+    .word-display {
+      font-size: clamp(3rem, 15vw, 8rem);
+      font-weight: bold;
+      text-align: center;
+      padding: 20px;
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .word-display.white {
+      color: #fff;
+    }
+
+    .word-display.red {
+      color: #ff4444;
+    }
+
+    /* Countdown Styles */
+    .countdown {
+      font-size: clamp(8rem, 30vw, 15rem);
+      font-weight: bold;
+      color: #ff4444;
+      animation: pulse 0.5s ease-in-out;
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(0.5);
+        opacity: 0;
+      }
+      50% {
+        transform: scale(1.2);
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.8);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .word-animate {
+      animation: fadeIn 0.15s ease-out;
+    }
+
+    /* Progress bar */
+    .progress-container {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80%;
+      max-width: 400px;
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: #333;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff4444, #ff6666);
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    .progress-text {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    /* Back button */
+    .back-btn {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      padding: 10px 20px;
+      font-size: 0.9rem;
+      background: #333;
+      opacity: 0.5;
+      transition: opacity 0.2s;
+    }
+
+    .back-btn:hover {
+      opacity: 1;
+      background: #444;
+    }
+
+    /* Loading indicator */
+    .loading {
+      color: #666;
+      font-size: 1rem;
+    }
+
+    .loading::after {
+      content: '';
+      animation: dots 1.5s infinite;
+    }
+
+    @keyframes dots {
+      0%, 20% { content: '.'; }
+      40% { content: '..'; }
+      60%, 100% { content: '...'; }
+    }
+
+    /* Error message */
+    .error {
+      color: #ff4444;
+      text-align: center;
+      padding: 20px;
+      font-size: 1.2rem;
+    }
+
+    /* API Key section */
+    .api-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #111;
+      border-radius: 10px;
+      border: 1px solid #333;
+    }
+
+    .api-section input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #333;
+      border-radius: 5px;
+      background: #000;
+      color: #fff;
+      font-size: 0.9rem;
+      margin-top: 5px;
+    }
+
+    .api-section input:focus {
+      outline: none;
+      border-color: #ff4444;
+    }
+
+    .api-hint {
+      font-size: 0.75rem;
+      color: #666;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="input-section" id="inputSection">
+      <h1>Speed Reader</h1>
+      
+      <div class="api-section">
+        <label for="accountId">Cloudflare Account ID</label>
+        <input type="text" id="accountId" placeholder="Your account ID">
+        
+        <label for="authToken" style="margin-top: 10px;">Cloudflare Auth Token</label>
+        <input type="password" id="authToken" placeholder="Your API token">
+        <p class="api-hint">Your credentials are stored locally and never sent anywhere except Cloudflare.</p>
+      </div>
+
+      <div>
+        <label for="question">Ask a question</label>
+        <textarea id="question" placeholder="What would you like to know?"></textarea>
+      </div>
+
+      <div>
+        <label>Words per minute</label>
+        <div class="wpm-container">
+          <input type="number" id="wpm" value="200" min="50" max="1000" step="10">
+          <span class="wpm-label">WPM</span>
+        </div>
+      </div>
+
+      <button id="startBtn">Start Reading</button>
+    </div>
+  </div>
+
+  <div class="display-section" id="displaySection">
+    <button class="back-btn" id="backBtn">Back</button>
+    <div class="word-display" id="wordDisplay"></div>
+    <div class="progress-container" id="progressContainer" style="display: none;">
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-text" id="progressText">0 / 0 words</div>
+    </div>
+  </div>
+
+  <script>
+    const inputSection = document.getElementById('inputSection');
+    const displaySection = document.getElementById('displaySection');
+    const wordDisplay = document.getElementById('wordDisplay');
+    const progressContainer = document.getElementById('progressContainer');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const startBtn = document.getElementById('startBtn');
+    const backBtn = document.getElementById('backBtn');
+    const questionInput = document.getElementById('question');
+    const wpmInput = document.getElementById('wpm');
+    const accountIdInput = document.getElementById('accountId');
+    const authTokenInput = document.getElementById('authToken');
+
+    let isRunning = false;
+    let words = [];
+    let currentWordIndex = 0;
+    let intervalId = null;
+
+    // Load saved credentials
+    accountIdInput.value = localStorage.getItem('cf_account_id') || '';
+    authTokenInput.value = localStorage.getItem('cf_auth_token') || '';
+
+    // Save credentials on change
+    accountIdInput.addEventListener('change', () => {
+      localStorage.setItem('cf_account_id', accountIdInput.value);
+    });
+    authTokenInput.addEventListener('change', () => {
+      localStorage.setItem('cf_auth_token', authTokenInput.value);
+    });
+
+    startBtn.addEventListener('click', startReading);
+    backBtn.addEventListener('click', goBack);
+
+    async function startReading() {
+      const question = questionInput.value.trim();
+      const wpm = parseInt(wpmInput.value);
+      const accountId = accountIdInput.value.trim();
+      const authToken = authTokenInput.value.trim();
+
+      if (!question) {
+        alert('Please enter a question');
+        return;
+      }
+
+      if (!accountId || !authToken) {
+        alert('Please enter your Cloudflare credentials');
+        return;
+      }
+
+      if (wpm < 50 || wpm > 1000) {
+        alert('Please enter a WPM between 50 and 1000');
+        return;
+      }
+
+      isRunning = true;
+      showDisplaySection();
+
+      // Start fetching answer in background
+      const answerPromise = fetchAnswer(question, accountId, authToken);
+
+      // Show countdown
+      await showCountdown();
+
+      // Wait for answer if not ready yet
+      wordDisplay.innerHTML = '<span class="loading">Preparing</span>';
+      
+      try {
+        const answer = await answerPromise;
+        words = answer.split(/\s+/).filter(w => w.length > 0);
+        
+        if (words.length === 0) {
+          throw new Error('No response received');
+        }
+
+        // Start displaying words
+        displayWords(wpm);
+      } catch (error) {
+        wordDisplay.innerHTML = `<span class="error">${error.message}</span>`;
+        setTimeout(() => {
+          if (!isRunning) return;
+          goBack();
+        }, 3000);
+      }
+    }
+
+    async function fetchAnswer(question, accountId, authToken) {
+      const response = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1/responses`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${authToken}`
+          },
+          body: JSON.stringify({
+            model: '@cf/openai/gpt-oss-120b',
+            input: question
+          })
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.errors?.[0]?.message || `API Error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      // Handle different response formats
+      if (data.result?.response) {
+        return data.result.response;
+      } else if (data.result?.output) {
+        return data.result.output;
+      } else if (typeof data.result === 'string') {
+        return data.result;
+      } else if (data.output) {
+        return data.output;
+      }
+      
+      throw new Error('Unexpected response format');
+    }
+
+    async function showCountdown() {
+      const counts = ['3', '2', '1', 'GO!'];
+      
+      for (const count of counts) {
+        if (!isRunning) return;
+        
+        wordDisplay.innerHTML = `<span class="countdown">${count}</span>`;
+        await sleep(800);
+      }
+      
+      await sleep(300);
+    }
+
+    function displayWords(wpm) {
+      if (!isRunning) return;
+
+      const msPerWord = 60000 / wpm;
+      currentWordIndex = 0;
+      progressContainer.style.display = 'block';
+
+      const showWord = () => {
+        if (!isRunning || currentWordIndex >= words.length) {
+          if (isRunning && currentWordIndex >= words.length) {
+            // Finished
+            setTimeout(() => {
+              if (isRunning) {
+                wordDisplay.innerHTML = '<span class="word-animate" style="color: #4CAF50;">Done!</span>';
+                setTimeout(goBack, 2000);
+              }
+            }, msPerWord);
+          }
+          return;
+        }
+
+        const word = words[currentWordIndex];
+        const isFirst = currentWordIndex === 0;
+        const isLast = currentWordIndex === words.length - 1;
+        const colorClass = (isFirst || isLast) ? 'red' : 'white';
+
+        wordDisplay.className = 'word-display ' + colorClass;
+        wordDisplay.innerHTML = `<span class="word-animate">${escapeHtml(word)}</span>`;
+
+        // Update progress
+        const progress = ((currentWordIndex + 1) / words.length) * 100;
+        progressFill.style.width = progress + '%';
+        progressText.textContent = `${currentWordIndex + 1} / ${words.length} words`;
+
+        currentWordIndex++;
+      };
+
+      showWord();
+      intervalId = setInterval(showWord, msPerWord);
+    }
+
+    function showDisplaySection() {
+      inputSection.classList.add('hidden');
+      displaySection.classList.add('active');
+      progressContainer.style.display = 'none';
+      progressFill.style.width = '0%';
+    }
+
+    function goBack() {
+      isRunning = false;
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+      displaySection.classList.remove('active');
+      inputSection.classList.remove('hidden');
+      wordDisplay.innerHTML = '';
+      words = [];
+      currentWordIndex = 0;
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Handle escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && displaySection.classList.contains('active')) {
+        goBack();
+      }
+    });
+  </script>
+</body>
+</html>
