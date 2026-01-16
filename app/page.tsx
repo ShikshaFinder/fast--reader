@@ -11,6 +11,7 @@ export default function Home() {
   const [wpm, setWpm] = useState(200);
   const [state, setState] = useState<AppState>('input');
   const [words, setWords] = useState<string[]>([]);
+  const [fullAnswer, setFullAnswer] = useState('');
   const [error, setError] = useState('');
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -66,6 +67,7 @@ export default function Home() {
       const answerText = typeof data.answer === 'string' ? data.answer : String(data.answer);
       const answerWords = answerText.split(/\s+/).filter((w: string) => w.length > 0);
       setWords(answerWords);
+      setFullAnswer(answerText);
       setState('countdown');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
@@ -86,6 +88,7 @@ export default function Home() {
     stopMusic();
     setQuestion('');
     setWords([]);
+    setFullAnswer('');
     setError('');
     setState('input');
   };
@@ -109,6 +112,14 @@ export default function Home() {
         <p className="text-white/60 mb-8">
           You read {words.length} words at {wpm} WPM
         </p>
+
+        <div className="w-full max-w-2xl bg-white/5 rounded-2xl p-6 mb-8 border border-white/10 max-h-[60vh] overflow-y-auto">
+          <h2 className="text-white/40 text-sm font-medium uppercase tracking-wider mb-4">Full Answer</h2>
+          <p className="text-white text-lg leading-relaxed whitespace-pre-wrap">
+            {fullAnswer}
+          </p>
+        </div>
+
         <button
           onClick={handleReset}
           className="px-8 py-4 bg-white text-black font-semibold rounded-full hover:bg-white/90 transition-colors"

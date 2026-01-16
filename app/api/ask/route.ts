@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
         },
         body: JSON.stringify({
           model: '@cf/openai/gpt-oss-120b',
-          input: question,
+          input: `${question}\n\nSTRICT INSTRUCTIONS: Provide a comprehensive but concise answer covering all key topics in short. Output MUST be PLAIN TEXT ONLY. DO NOT use Markdown, no bolding, no headers, no bullet points, no code blocks. Just natural paragraphs.`,
         }),
       }
     );
