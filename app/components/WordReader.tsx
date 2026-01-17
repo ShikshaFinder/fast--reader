@@ -5,11 +5,14 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 interface WordReaderProps {
     words: string[];
     wpm: number;
+    isIncremental?: boolean;
     onComplete: () => void;
 }
 
-export default function WordReader({ words, wpm, onComplete }: WordReaderProps) {
+export default function WordReader({ words, wpm: initialWpm, isIncremental = false, onComplete }: WordReaderProps) {
+    const [wpm, setWpm] = useState(initialWpm);
     const [currentIndex, setCurrentIndex] = useState(0);
+    const [isPaused, setIsPaused] = useState(false);
     const [animationPhase, setAnimationPhase] = useState<'enter' | 'display' | 'exit'>('enter');
 
     const msPerWord = (60 / wpm) * 1000;
@@ -36,11 +39,25 @@ export default function WordReader({ words, wpm, onComplete }: WordReaderProps) 
     const currentWord = words[currentIndex] || '';
     const orpIndex = useMemo(() => getORPIndex(currentWord), [currentWord, getORPIndex]);
 
+    // Handle Incremental Mode
+    useEffect(() => {
+        if (!isIncremental || isPaused) return;
+
+        const interval = setInterval(() => {
+            setWpm(prev => prev + 5);
+        }, 1000);
+
+        return () => clearInterval(interval);
+    }, [isIncremental, isPaused]);
+
+    // Main Reading Loop
     useEffect(() => {
         if (currentIndex >= words.length) {
             onComplete();
             return;
         }
+
+        if (isPaused) return;
 
         // Animation sequence: enter -> display -> exit -> next word
         if (animationPhase === 'enter') {
@@ -64,7 +81,7 @@ export default function WordReader({ words, wpm, onComplete }: WordReaderProps) 
             }, animationTime);
             return () => clearTimeout(timer);
         }
-    }, [currentIndex, animationPhase, animationTime, displayTime, words.length, onComplete]);
+    }, [currentIndex, animationPhase, animationTime, displayTime, words.length, onComplete, isPaused]);
 
     if (currentIndex >= words.length) {
         return (
@@ -152,9 +169,9 @@ export default function WordReader({ words, wpm, onComplete }: WordReaderProps) 
 
             {/* Word display */}
             <div
-                className={`font-bold text-center px-8 transition-all ${getAnimationStyles()}`}
+                className={`font-bold text-center px-8 transition-all w-full max-w-full break-words ${getAnimationStyles()}`}
                 style={{
-                    fontSize: 'clamp(56px, 14vw, 140px)',
+                    fontSize: 'clamp(32px, 14vw, 140px)',
                     transitionDuration: `${animationTime}ms`,
                     transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
                     letterSpacing: '0.02em',
@@ -163,6 +180,23 @@ export default function WordReader({ words, wpm, onComplete }: WordReaderProps) 
             >
                 {renderWord()}
             </div>
+
+            {/* Pause Button */}
+            <button
+                onClick={() => setIsPaused(!isPaused)}
+                className="absolute bottom-20 left-1/2 -translate-x-1/2 z-50 p-4 rounded-full bg-white/10 hover:bg-white/20 transition-all border border-white/10 group focus:outline-none"
+                aria-label={isPaused ? "Resume" : "Pause"}
+            >
+                {isPaused ? (
+                    <svg className="w-8 h-8 text-white fill-white" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z" />
+                    </svg>
+                ) : (
+                    <svg className="w-8 h-8 text-white fill-white" viewBox="0 0 24 24">
+                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                    </svg>
+                )}
+            </button>
 
             {/* Word type indicator */}
             <div className="absolute bottom-8 text-center">

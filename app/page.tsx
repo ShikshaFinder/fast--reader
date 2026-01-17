@@ -9,6 +9,7 @@ type AppState = 'input' | 'loading' | 'countdown' | 'reading' | 'complete';
 export default function Home() {
   const [question, setQuestion] = useState('');
   const [wpm, setWpm] = useState(200);
+  const [isIncremental, setIsIncremental] = useState(false);
   const [state, setState] = useState<AppState>('input');
   const [words, setWords] = useState<string[]>([]);
   const [fullAnswer, setFullAnswer] = useState('');
@@ -100,7 +101,7 @@ export default function Home() {
 
   // Reading screen
   if (state === 'reading') {
-    return <WordReader words={words} wpm={wpm} onComplete={handleReadingComplete} />;
+    return <WordReader words={words} wpm={wpm} isIncremental={isIncremental} onComplete={handleReadingComplete} />;
   }
 
   // Complete screen
@@ -183,6 +184,38 @@ export default function Home() {
               <span>50 (Slow)</span>
               <span>300 (Average)</span>
               <span>600 (Fast)</span>
+            </div>
+
+            <div className="mt-6 flex items-center gap-3">
+              <div className="relative flex items-center">
+                <input
+                  type="checkbox"
+                  id="incremental"
+                  checked={isIncremental}
+                  onChange={(e) => setIsIncremental(e.target.checked)}
+                  className="peer h-5 w-5 cursor-pointer appearance-none rounded-md border border-white/10 bg-white/5 transition-all checked:border-red-500 checked:bg-red-500 hover:border-white/30"
+                />
+                <svg
+                  className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 transition-opacity peer-checked:opacity-100"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  width="12"
+                  height="12"
+                >
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <label htmlFor="incremental" className="cursor-pointer select-none text-sm font-medium text-white/80 transition-colors hover:text-white">
+                Incremental Mode
+                <span className="ml-2 text-xs text-white/40 font-normal group-hover:text-white/60">
+                  (+5 WPM every second)
+                </span>
+              </label>
             </div>
           </div>
 
